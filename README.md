@@ -2,7 +2,7 @@
 
 **一台电脑，一部手机，同一份专注与习惯记录。** 在桌面上整理清单、计时，出门带上手机。两边都可离线使用，回到同一个网络后再合并。无需注册或架设服务器。
 
-[下载 1.2.0 测试版](https://github.com/apasserbyx/potato/releases/tag/v1.2.0) · [配对与冲突处理](docs/LOCAL_SYNC.md) · [Windows 使用说明](docs/DESKTOP_WINDOWS.md) · [离线介绍页](https://github.com/apasserbyx/potato/releases/download/v1.2.0/Potato-1.2.0-Site.zip)
+[在线介绍](https://apasserbyx.github.io/potato/) · [下载 1.2.0 测试版](https://github.com/apasserbyx/potato/releases/tag/v1.2.0) · [配对与冲突处理](docs/LOCAL_SYNC.md) · [Windows 使用说明](docs/DESKTOP_WINDOWS.md) · [离线介绍页](https://github.com/apasserbyx/potato/releases/download/v1.2.0/Potato-1.2.0-Site.zip)
 
 <p>
   <img src="site/assets/screens/windows-focus.png" alt="Windows 版的专注计时、任务进度和今日习惯" width="73%">
@@ -57,7 +57,7 @@ GitHub Actions 生成的 APK 使用临时调试签名，可能无法覆盖本地
 | [app](app) | Android 原生 Jetpack Compose、Material 3、SQLiteOpenHelper、计时服务、备份与设备发现 |
 | [desktop](desktop) | Windows Compose Desktop、SQLite JDBC、局域网服务、音效和安装器 |
 | [shared](shared) | 两端共用的 Kotlin/JVM 合并逻辑、变更记录与传输协议 |
-| [site](site) | 静态[总览](site/index.html)、[手机端](site/android.html)、[电脑端](site/windows.html)、[同步指南](site/sync.html)。本地打开即可，无第三方运行依赖 |
+| [site](site) | [总览](https://apasserbyx.github.io/potato/)、[手机端](https://apasserbyx.github.io/potato/android.html)、[电脑端](https://apasserbyx.github.io/potato/windows.html)、[同步指南](https://apasserbyx.github.io/potato/sync.html)。也可本地打开 `site/index.html`，无需安装依赖 |
 
 在 Windows 项目根目录用 PowerShell 运行以下命令。
 
@@ -74,7 +74,7 @@ APK 在 `app/build/outputs/apk/debug/app-debug.apk`。制作安装器需要带 j
 python scripts/check_site.py --bundle dist/windows-new
 ```
 
-GitHub 工作流在推送版本标签时构建安装包，只有标签与 `desktop/version.txt` 相符时才发布测试版。静态页随项目打包，无需部署服务。
+GitHub 工作流在推送版本标签时构建安装包，只有标签与 `desktop/version.txt` 相符时才发布测试版。`main` 分支的 `site/` 更新后，独立的 [Pages 工作流](.github/workflows/pages.yml) 会将该目录发布到 [Potato 项目页](https://apasserbyx.github.io/potato/)。
 
 [设备测试与协议](docs/LOCAL_SYNC.md#工程与验证) · [产品设计](docs/DESIGN.md) · [习惯设计](docs/HABITS.md) · [历史同步方案](docs/WINDOWS_SYNC_PLAN.md) · [架构决策](docs/adr/) · [术语表](GLOSSARY.md)
 
