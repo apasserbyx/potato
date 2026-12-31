@@ -2,7 +2,7 @@
 
 **一台电脑，一部手机，同一份专注与习惯记录。** 在桌面上整理清单、计时，出门带上手机。两边都可离线使用，回到同一个网络后再合并。无需注册或架设服务器。
 
-[在线介绍](https://apasserbyx.github.io/potato/) · [下载 1.2.0 测试版](https://github.com/apasserbyx/potato/releases/tag/v1.2.0) · [配对与冲突处理](docs/LOCAL_SYNC.md) · [Windows 使用说明](docs/DESKTOP_WINDOWS.md) · [离线介绍页](https://github.com/apasserbyx/potato/releases/download/v1.2.0/Potato-1.2.0-Site.zip)
+[在线介绍](https://apasserbyx.github.io/potato/) · [下载 1.2.0 测试版](https://apasserbyx.github.io/potato/#download) · [配对与冲突处理](docs/LOCAL_SYNC.md) · [Windows 使用说明](docs/DESKTOP_WINDOWS.md) · [离线介绍页](https://github.com/apasserbyx/potato/releases/download/v1.2.0/Potato-1.2.0-Site.zip)
 
 <p>
   <img src="site/assets/screens/windows-focus.png" alt="Windows 版的专注计时、任务进度和今日习惯" width="73%">
@@ -13,10 +13,10 @@
 
 | 文件 | 用途 |
 | --- | --- |
-| [Android APK](https://github.com/apasserbyx/potato/releases/download/v1.2.0/Potato-1.2.0-Android.apk) | Android 8.0 及以上，包名 `com.potato.focus`。更新前先在「设置 → 数据」导出完整备份 |
+| [Android 原签名版 APK](https://apasserbyx.github.io/potato/downloads/Potato-1.2.0-Android-local.apk) | Android 8.0 及以上，包名 `com.potato.focus`。与本地版 1.1.1 同签名，更新前先在「设置 → 数据」导出完整备份 |
 | [Windows 安装程序](https://github.com/apasserbyx/potato/releases/download/v1.2.0/Potato-1.2.0-Setup.exe) | Windows x64，内置 Java。可自选安装位置，支持中文路径。更新前从托盘退出旧版，选择新路径或空目录 |
 | [静态介绍页 ZIP](https://github.com/apasserbyx/potato/releases/download/v1.2.0/Potato-1.2.0-Site.zip) | 完整解压，双击 `index.html`，可离线看两端截图、使用笔记和同步示例 |
-| [SHA256SUMS.txt](https://github.com/apasserbyx/potato/releases/download/v1.2.0/SHA256SUMS.txt) | 在 PowerShell 用 `Get-FileHash 文件名 -Algorithm SHA256` 核对相应文件 |
+| [网站安装包校验值](https://apasserbyx.github.io/potato/downloads/SHA256SUMS.txt) | 适用于上面的原签名 APK 和 Windows 安装包。[GitHub 构建校验值](https://github.com/apasserbyx/potato/releases/download/v1.2.0/SHA256SUMS.txt) 适用于原发布页的三个文件 |
 
 GitHub Actions 生成的 APK 使用临时调试签名，可能无法覆盖本地安装包或上一次构建。**遇到签名冲突请保留原应用和数据，优先使用相同签名的更新包。** Windows 程序未做商业代码签名。以上版本供个人测试。
 

@@ -71,7 +71,9 @@ def check():
             if url.fragment and (target not in pages or url.fragment not in pages[target].ids):
                 raise ValueError(f"{page.path.name}: broken anchor {ref}")
             included.add(target)
-    if downloads != {*APPS, "SHA256SUMS.txt"}:
+    if downloads != {f"Potato-{VERSION}-Setup.exe"} or not {
+        f"downloads/Potato-{VERSION}-Android-local.apk", "downloads/SHA256SUMS.txt"
+    }.issubset(included):
         raise ValueError(f"Unexpected downloads: {downloads}")
     if files != included:
         raise ValueError(f"Unreferenced site files: {files - included}")
@@ -87,7 +89,7 @@ def bundle(destination, files):
     with ZipFile(site_zip, "x") as archive:
         for name in files:
             data = (SITE / name).read_bytes()
-            if not name.endswith(".png"):
+            if name.endswith((".html", ".css", ".js", ".svg", ".txt")):
                 data = data.replace(b"\r\n", b"\n")
             entry = ZipInfo(name)
             entry.create_system = 3

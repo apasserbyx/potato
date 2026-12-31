@@ -29,8 +29,8 @@
     <h1 class="cue">手机端<small>POTATO / ANDROID</small></h1>
     <p class="lead">一本书可以慢慢读，一杯水最好当场记。</p>
     <p>手机上常用的两个动作，一个是给正在读的书留出 25 分钟，另一个是喝完水，顺手点一下「＋」。</p>
-    <a class="download" href="https://github.com/apasserbyx/potato/releases/download/v1.2.0/Potato-1.2.0-Android.apk">下载 Android 版 <span>APK ↓</span></a>
-    <p class="support">Android 8.0 及以上 · 测试版</p>
+    <a class="download" href="downloads/Potato-1.2.0-Android-local.apk" download>下载 Android 原签名版 <span>APK ↓</span></a>
+    <p class="support">Android 8.0 及以上 · 1.2.0 · 16.9 MB<br>沿用本地版 1.1.1 的签名。请先备份，再直接覆盖安装。</p>
   </header>
   <figure class="screens android" data-gallery>
     <div class="shots"><a href="assets/screens/android-focus.png" data-caption="专注计时" title="查看原图 · 专注计时"><img src="assets/screens/android-focus.png" width="1344" height="2992" alt="Potato Android 版 · 专注计时"></a>
@@ -52,7 +52,7 @@
     <p>「数据」里能切换今天、最近 7 天和最近 30 天。先看哪几天比较忙，再翻到记录明细，看看时间花在了哪个标签上。单个习惯的详情里还有连续天数和打卡热力图。</p>
     <h2>换手机或更新前</h2>
     <p>进「设置 → 数据 → 导出完整备份」，把 ZIP 放到应用目录以外的安全位置。备份包括自定义图片和已导入的提示音。导入会替换当前数据，请先核对预览数量。</p>
-    <details><summary>为什么安装时提示签名不一致？</summary><p>这里的 APK 由 GitHub Actions 以调试签名构建，签名可能与本地包或早先的构建不同。出现冲突时先保留当前版本和数据，优先使用同一签名的更新包。</p></details>
+    <details><summary>为什么安装时提示签名不一致？</summary><p>Android 要求更新包与已安装的应用签名一致。本站提供的 Android-local.apk 与本地版 1.1.1 使用相同的调试签名。GitHub Actions 自动构建的 APK 使用另一份签名。如果仍提示冲突，请勿卸载，先保留原应用和数据，核对旧版来源。</p></details>
     <details><summary>锁屏后没有提醒，先看哪里？</summary><p>先在「设置」里检查通知权限、提醒时段和系统后台限制，试播一次提示音。应用直接播放时也会受到媒体音量、静音和免打扰设置影响。不同机型对后台运行的限制各不相同。</p></details>
   </div>
 </article>
