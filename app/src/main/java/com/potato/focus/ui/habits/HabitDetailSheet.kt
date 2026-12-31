@@ -69,8 +69,8 @@ fun HabitDetailContent(
     onEdit: () -> Unit,
     onSkipToday: () -> Unit,
     onArchive: () -> Unit,
-    onClose: (() -> Unit)? = null,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onClose: (() -> Unit)? = null
 ) {
     val palette = Potato.palette
     val accent = habitColor(habit.color)
@@ -276,7 +276,7 @@ fun HabitDetailContent(
                 onClick = onArchive,
                 modifier = Modifier.fillMaxWidth()
             ) {
-                Text("移除这个习惯", color = palette.danger)
+                Text("归档这个习惯", color = palette.danger)
             }
             Spacer(Modifier.height(20.dp))
         }

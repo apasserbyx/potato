@@ -11,6 +11,15 @@ captures/
 *.iml
 *.log
 *.hprof
+*.keystore
+*.jks
+*.p12
+*.pem
+*.db
+*.db-*
+.env
+keystore.properties
+node_modules/
 
 # Local build outputs / backups
 dist/

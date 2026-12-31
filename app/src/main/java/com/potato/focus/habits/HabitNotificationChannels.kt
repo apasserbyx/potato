@@ -4,7 +4,6 @@ import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.content.Context
 import android.media.AudioAttributes
-import android.os.Build
 import androidx.core.app.NotificationManagerCompat
 import com.potato.focus.data.Habit
 import com.potato.focus.data.HabitAlertLevel
@@ -25,7 +24,6 @@ object HabitNotificationChannels {
         soundKey: String,
         level: HabitAlertLevel
     ): String {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return "habit_reminder"
         val settings = SettingsStore(context)
         val useAppSound = settings.habitUseAppSound
         val generation = settings.habitChannelGeneration
@@ -105,7 +103,6 @@ object HabitNotificationChannels {
     }
 
     fun cleanupLegacyChannels(context: Context) {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
         val manager = context.getSystemService(NotificationManager::class.java)
         manager.notificationChannels
             .filter {
@@ -126,15 +123,6 @@ object HabitNotificationChannels {
             settings.habitUseAppSound
         )
         val appEnabled = NotificationManagerCompat.from(context).areNotificationsEnabled()
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) {
-            return HabitChannelStatus(
-                appEnabled,
-                true,
-                true,
-                id,
-                settings.habitUseAppSound
-            )
-        }
         val manager = context.getSystemService(NotificationManager::class.java)
         val channel = manager.getNotificationChannel(id)
         val channelEnabled = channel == null || channel.importance != NotificationManager.IMPORTANCE_NONE

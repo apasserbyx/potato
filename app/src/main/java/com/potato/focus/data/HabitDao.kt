@@ -33,6 +33,17 @@ class HabitDao(private val helper: PotatoDatabase) {
         )
     }
 
+    fun restoreArchived(habit: Habit): Boolean {
+        val archived = habit.archivedAt ?: return false
+        return helper.writableDatabase.update(
+            "habits", ContentValues().apply {
+                putNull("archived_at")
+                put("updated_at", System.currentTimeMillis())
+            }, "sync_id = ? AND archived_at = ? AND deleted_at IS NULL",
+            arrayOf(habit.syncId, archived.toString())
+        ) == 1
+    }
+
     fun archive(id: Long, archivedAt: Long = System.currentTimeMillis()) {
         val values = ContentValues().apply {
             put("archived_at", archivedAt)
@@ -175,6 +186,7 @@ class HabitLogDao(private val helper: PotatoDatabase) {
 
     fun clearAll() {
         val now = System.currentTimeMillis()
+        Journal.clearEvents(helper.writableDatabase)
         helper.writableDatabase.update(
             "habit_logs",
             ContentValues().apply {
@@ -200,7 +212,8 @@ class HabitLogDao(private val helper: PotatoDatabase) {
         habitId: Long,
         date: LocalDate,
         seconds: Int,
-        targetSeconds: Int
+        targetSeconds: Int,
+        sessionId: Long? = null
     ): HabitLog {
         val db = helper.writableDatabase
         db.beginTransaction()
@@ -223,6 +236,7 @@ class HabitLogDao(private val helper: PotatoDatabase) {
                 syncId = existing?.syncId.orEmpty(),
                 updatedAt = System.currentTimeMillis()
             )
+            Journal.record(db, log, "TIME", seconds = seconds.coerceAtLeast(0), sessionId = sessionId)
             upsertLocked(db, log, existing == null)
             db.setTransactionSuccessful()
             return log
@@ -258,6 +272,7 @@ class HabitLogDao(private val helper: PotatoDatabase) {
                 syncId = existing?.syncId.orEmpty(),
                 updatedAt = System.currentTimeMillis()
             )
+            Journal.record(db, log, "COUNT", count = newCount - (active?.countValue ?: 0))
             upsertLocked(db, log, existing == null)
             db.setTransactionSuccessful()
             return log
@@ -285,6 +300,7 @@ class HabitLogDao(private val helper: PotatoDatabase) {
                 syncId = existing?.syncId.orEmpty(),
                 updatedAt = System.currentTimeMillis()
             )
+            Journal.record(db, log, "DONE")
             upsertLocked(db, log, existing == null)
             db.setTransactionSuccessful()
             return log
@@ -312,6 +328,7 @@ class HabitLogDao(private val helper: PotatoDatabase) {
                 syncId = existing?.syncId.orEmpty(),
                 updatedAt = System.currentTimeMillis()
             )
+            Journal.record(db, log, "SKIP")
             upsertLocked(db, log, existing == null)
             db.setTransactionSuccessful()
             return log

@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 590 74" role="img" aria-label="apasserbyx" fill="none" stroke="#101010" stroke-width="3.3">
+  <!-- Original lettering from apasserbyx.github.io/assets/apx-motion.js. -->
+  <path transform="translate(5 0)" d="M35 36 A16 16 0 0 0 4 33 M4 37 A16 16 0 0 0 31 47 M36 32 V52"/>
+  <path transform="translate(65 0)" d="M4 21 V67 M9 25 A16 16 0 0 1 36 34 M36 38 A16 16 0 0 1 5 41"/>
+  <path transform="translate(125 0)" d="M35 36 A16 16 0 0 0 4 33 M4 37 A16 16 0 0 0 31 47 M36 32 V52"/>
+  <path transform="translate(185 0)" d="M33 25 C27 17 9 19 7 27 Q5 33 18 35 M22 36 C46 40 28 61 5 47"/>
+  <path transform="translate(245 0)" d="M33 25 C27 17 9 19 7 27 Q5 33 18 35 M22 36 C46 40 28 61 5 47"/>
+  <path transform="translate(305 0)" d="M5 35 H36 A16 16 0 0 0 6 28 M4 32 A16 16 0 0 0 33 46"/>
+  <path transform="translate(365 0)" d="M9 21 V52 M13 29 Q18 18 32 21"/>
+  <path transform="translate(425 0)" d="M4 6 V39 M8 25 A16 16 0 0 1 36 34 M36 38 A16 16 0 0 1 5 42"/>
+  <path transform="translate(485 0)" d="M4 21 L18 47 M36 21 L12 67"/>
+  <path transform="translate(545 0)" d="M4 20 L36 52 M36 20 L23 33 M17 39 L4 52"/>
+</svg>

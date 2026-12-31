@@ -129,7 +129,8 @@ class TimerService : Service() {
         }
 
         fun stop(context: Context) {
-            context.stopService(Intent(context, TimerService::class.java))
+            val service = Intent(context, TimerService::class.java)
+            context.stopService(service)
         }
     }
 }

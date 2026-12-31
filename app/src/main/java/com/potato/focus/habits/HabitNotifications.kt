@@ -9,6 +9,7 @@ import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import com.potato.focus.MainActivity
 import com.potato.focus.R
+import com.potato.focus.util.notifyIfAllowed
 import com.potato.focus.data.Habit
 import com.potato.focus.data.HabitAlertLevel
 import com.potato.focus.data.HabitIconType
@@ -52,10 +53,7 @@ object HabitNotifications {
             .setCategory(NotificationCompat.CATEGORY_REMINDER)
             .setPriority(priorityFor(level))
             .addAction(0, "稍后 15 分钟", snoozeSlotIntent(context, slot))
-        runCatching {
-            NotificationManagerCompat.from(context)
-                .notify(ID_SUMMARY_BASE + slot.ordinal, builder.build())
-        }
+        notifyIfAllowed(context,ID_SUMMARY_BASE + slot.ordinal) { builder.build() }
         if (settings.habitUseAppSound && level != HabitAlertLevel.GENTLE) {
             HabitSounds.playReminder(context, settings.habitSoundKey)
         }
@@ -102,10 +100,7 @@ object HabitNotifications {
         builder.addAction(0, "稍后 10 分钟", snoozeHabitIntent(context, habit.id))
         builder.addAction(0, "跳过", skipIntent(context, habit.id))
 
-        runCatching {
-            NotificationManagerCompat.from(context)
-                .notify(notificationId(habit.id), builder.build())
-        }
+        notifyIfAllowed(context,notificationId(habit.id)) { builder.build() }
         if (settings.habitUseAppSound && level != HabitAlertLevel.GENTLE) {
             HabitSounds.playReminder(
                 context,
@@ -132,9 +127,7 @@ object HabitNotifications {
             .setContentIntent(openHabits(context))
             .setAutoCancel(true)
             .setCategory(NotificationCompat.CATEGORY_REMINDER)
-        runCatching {
-            NotificationManagerCompat.from(context).notify(ID_TEST, builder.build())
-        }
+        notifyIfAllowed(context,ID_TEST) { builder.build() }
         if (useAppSound && level != HabitAlertLevel.GENTLE) {
             HabitSounds.playReminder(context, soundKey)
         }

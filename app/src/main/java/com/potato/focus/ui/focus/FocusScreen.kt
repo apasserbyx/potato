@@ -33,15 +33,10 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.KeyboardActions
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.ChevronRight
-import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.SkipNext
@@ -50,34 +45,29 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
@@ -162,7 +152,7 @@ fun FocusScreen(
 
     suspend fun reloadData() {
         presets = app.presets.all()
-        tasks = app.tasks.activeTasks()
+        tasks = app.tasks.allTasks()
         todaySessions = app.sessions.sessionsSince(TimeFormat.startOfToday())
         val today = TimeFormat.localDate(System.currentTimeMillis())
         habits = app.habits.activeHabits()
@@ -199,7 +189,7 @@ fun FocusScreen(
             previousPhase = snapshot.phase
         }
         todaySessions = app.sessions.sessionsSince(TimeFormat.startOfToday())
-        tasks = app.tasks.activeTasks()
+        tasks = app.tasks.allTasks()
         val today = TimeFormat.localDate(System.currentTimeMillis())
         habits = app.habits.activeHabits()
             .filter { it.isScheduledOn(today) }
@@ -210,7 +200,7 @@ fun FocusScreen(
     val selectedPreset = presets.firstOrNull { it.id == selectedPresetId }
         ?: presets.firstOrNull { it.isDefault }
         ?: presets.firstOrNull()
-    val selectedTask = tasks.firstOrNull { it.id == selectedTaskId }
+    val selectedTask = tasks.firstOrNull { it.id == selectedTaskId && it.completedAt == null }
     val isActive = snapshot.isActive
     val isBreak = snapshot.isBreak
     val isHabit = isActive && snapshot.isHabit
@@ -697,15 +687,22 @@ fun FocusScreen(
             },
             onAdd = { title, estimate, tag ->
                 app.tasks.add(title, estimate, tag)
-                tasks = app.tasks.activeTasks()
+                tasks = app.tasks.allTasks()
+            },
+            onEdit = { task, title, tag, estimate ->
+                val saved = app.tasks.edit(task, title, tag, estimate)
+                tasks = app.tasks.allTasks()
+                if (selectedTaskId == task.id) settings.selectTask(tasks.find { it.id == task.id && it.completedAt == null })
+                saved
             },
             onComplete = { task ->
-                app.tasks.setCompleted(task.id, true)
+                val changed = app.tasks.toggleCompleted(task)
                 if (selectedTaskId == task.id) {
                     selectedTaskId = -1L
                     settings.selectTask(null)
                 }
-                tasks = app.tasks.activeTasks()
+                tasks = app.tasks.allTasks()
+                changed
             },
             onDelete = { task ->
                 app.tasks.delete(task.id)
@@ -713,7 +710,7 @@ fun FocusScreen(
                     selectedTaskId = -1L
                     settings.selectTask(null)
                 }
-                tasks = app.tasks.activeTasks()
+                tasks = app.tasks.allTasks()
             },
             onStartHabit = { habit ->
                 val log = habitLogs[habit.id]
@@ -981,26 +978,17 @@ private fun TaskSheet(
     onDismiss: () -> Unit,
     onSelect: (TaskItem?) -> Unit,
     onAdd: (String, Int, String) -> Unit,
-    onComplete: (TaskItem) -> Unit,
+    onComplete: (TaskItem) -> Boolean,
+    onEdit: (TaskItem, String, String, Int) -> Boolean,
     onDelete: (TaskItem) -> Unit,
     onStartHabit: (Habit) -> Unit,
     onIncrementHabit: (Habit) -> Unit,
     onCompleteHabit: (Habit) -> Unit
 ) {
     val palette = Potato.palette
-    var newTitle by remember { mutableStateOf("") }
-    var estimate by remember { mutableStateOf(1) }
-    var tag by remember { mutableStateOf("工作") }
-    var tab by remember { mutableStateOf(0) }
+    var tab by remember { mutableIntStateOf(0) }
     var deletingTask by remember { mutableStateOf<TaskItem?>(null) }
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-    val addTask = {
-        if (newTitle.isNotBlank()) {
-            onAdd(newTitle.trim(), estimate, tag)
-            newTitle = ""
-            estimate = 1
-        }
-    }
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
@@ -1031,154 +1019,7 @@ private fun TaskSheet(
             }
             Spacer(Modifier.height(12.dp))
             if (tab == 0) {
-            OutlinedTextField(
-                value = newTitle,
-                onValueChange = { newTitle = it },
-                modifier = Modifier.fillMaxWidth(),
-                placeholder = { Text("输入任务…") },
-                singleLine = true,
-                shape = RoundedCornerShape(16.dp),
-                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
-                keyboardActions = KeyboardActions(onDone = { addTask() }),
-                trailingIcon = {
-                    IconButton(onClick = addTask) {
-                        Icon(Icons.Rounded.Add, contentDescription = "添加任务", tint = palette.focus)
-                    }
-                }
-            )
-            Spacer(Modifier.height(10.dp))
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    listOf("工作", "学习", "创作", "生活").forEach { item ->
-                        FilterChip(
-                            selected = tag == item,
-                            onClick = { tag = item },
-                            label = { Text(item, style = MaterialTheme.typography.labelMedium) },
-                            shape = CircleShape,
-                            colors = FilterChipDefaults.filterChipColors(
-                                selectedContainerColor = palette.focusSoft,
-                                selectedLabelColor = palette.focus
-                            ),
-                            border = FilterChipDefaults.filterChipBorder(
-                                enabled = true,
-                                selected = tag == item,
-                                borderColor = palette.line,
-                                selectedBorderColor = Color.Transparent
-                            )
-                        )
-                    }
-                }
-            }
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text("预计颗数", style = MaterialTheme.typography.bodyMedium, color = palette.muted)
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    TextButton(onClick = { estimate = (estimate - 1).coerceAtLeast(1) }) {
-                        Text("−", style = MaterialTheme.typography.titleLarge)
-                    }
-                    Text("$estimate", style = MaterialTheme.typography.titleMedium, color = palette.ink)
-                    TextButton(onClick = { estimate = (estimate + 1).coerceAtMost(20) }) {
-                        Text("+", style = MaterialTheme.typography.titleLarge)
-                    }
-                }
-            }
-            Spacer(Modifier.height(4.dp))
-            TextButton(
-                onClick = { onSelect(null) },
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Text("不关联任务，直接开始", color = palette.muted)
-            }
-            LazyColumn(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(max = 300.dp)
-            ) {
-                items(tasks, key = { it.id }) { task ->
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(RoundedCornerShape(16.dp))
-                            .clickable { onSelect(task) }
-                            .padding(vertical = 10.dp, horizontal = 6.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .size(21.dp)
-                                .clip(CircleShape)
-                                .border(
-                                    1.5.dp,
-                                    if (task.id == selectedTaskId) palette.focus else palette.line,
-                                    CircleShape
-                                ),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            if (task.id == selectedTaskId) {
-                                Box(
-                                    Modifier
-                                        .size(11.dp)
-                                        .clip(CircleShape)
-                                        .background(palette.focus)
-                                )
-                            }
-                        }
-                        Spacer(Modifier.width(12.dp))
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = task.title,
-                                style = MaterialTheme.typography.titleMedium,
-                                color = palette.ink,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                            Spacer(Modifier.height(2.dp))
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Text(
-                                    "预计 ${task.estimatePomodoros} 颗",
-                                    style = MaterialTheme.typography.labelMedium,
-                                    color = palette.muted
-                                )
-                                if (task.tag.isNotBlank()) {
-                                    Spacer(Modifier.width(8.dp))
-                                    TagPill(task.tag)
-                                }
-                            }
-                        }
-                        IconButton(onClick = { onComplete(task) }) {
-                            Icon(
-                                Icons.Rounded.Check,
-                                contentDescription = "完成任务",
-                                tint = palette.muted,
-                                modifier = Modifier.size(19.dp)
-                            )
-                        }
-                        IconButton(onClick = { deletingTask = task }) {
-                            Icon(
-                                Icons.Rounded.Delete,
-                                contentDescription = "删除任务",
-                                tint = palette.muted,
-                                modifier = Modifier.size(18.dp)
-                            )
-                        }
-                    }
-                }
-            }
-            if (tasks.isEmpty()) {
-                Text(
-                    "还没有任务。先加一个，或者直接开始。",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = palette.muted,
-                    modifier = Modifier.padding(vertical = 20.dp)
-                )
-            }
+                TaskList(tasks, selectedTaskId, onSelect, onAdd, onComplete, onEdit) { deletingTask = it }
             } else {
                 HabitPickerContent(
                     habits = habits,
@@ -1198,7 +1039,7 @@ private fun TaskSheet(
             containerColor = palette.surface,
             title = { Text("删除这个任务？") },
             text = {
-                Text("「${task.title}」会从任务列表中删除，已有的专注记录会保留。")
+                Text("「${task.title}」会从两端的任务列表中删除，已保存的专注记录会保留。")
             },
             confirmButton = {
                 TextButton(onClick = {

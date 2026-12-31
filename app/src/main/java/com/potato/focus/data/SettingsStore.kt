@@ -2,12 +2,19 @@ package com.potato.focus.data
 
 import android.content.Context
 
-class SettingsStore(context: Context) {
+class SettingsStore(
+    context: Context,
+    private val syncSettings: SyncSettingsDao? = null
+) {
     private val prefs = context.getSharedPreferences("potato_settings", Context.MODE_PRIVATE)
 
     var dailyGoalMinutes: Int
         get() = prefs.getInt(KEY_DAILY_GOAL, 120)
-        set(value) = prefs.edit().putInt(KEY_DAILY_GOAL, value.coerceIn(15, 720)).apply()
+        set(value) {
+            val next = value.coerceIn(15, 720)
+            prefs.edit().putInt(KEY_DAILY_GOAL, next).apply()
+            syncSettings?.put(KEY_DAILY_GOAL, next.toString())
+        }
 
     var selectedPresetId: Long
         get() = prefs.getLong(KEY_PRESET_ID, -1L)
@@ -90,13 +97,10 @@ class SettingsStore(context: Context) {
     }
 
     fun setHabitSlotMinutes(slot: HabitReminderSlot, minutes: Int) {
-        val key = when (slot) {
-            HabitReminderSlot.MORNING -> KEY_HABIT_MORNING
-            HabitReminderSlot.AFTERNOON -> KEY_HABIT_AFTERNOON
-            HabitReminderSlot.EVENING -> KEY_HABIT_EVENING
-            HabitReminderSlot.NONE -> return
-        }
-        prefs.edit().putInt(key, minutes.coerceIn(0, 23 * 60 + 59)).apply()
+        val key = slotMinutesKey(slot) ?: return
+        val next = minutes.coerceIn(0, 23 * 60 + 59)
+        prefs.edit().putInt(key, next).apply()
+        syncSettings?.put(key, next.toString())
     }
 
     fun habitSlotEnabled(slot: HabitReminderSlot): Boolean = when (slot) {
@@ -107,13 +111,30 @@ class SettingsStore(context: Context) {
     }
 
     fun setHabitSlotEnabled(slot: HabitReminderSlot, enabled: Boolean) {
-        val key = when (slot) {
-            HabitReminderSlot.MORNING -> KEY_HABIT_MORNING_ENABLED
-            HabitReminderSlot.AFTERNOON -> KEY_HABIT_AFTERNOON_ENABLED
-            HabitReminderSlot.EVENING -> KEY_HABIT_EVENING_ENABLED
-            HabitReminderSlot.NONE -> return
-        }
+        val key = slotEnabledKey(slot) ?: return
         prefs.edit().putBoolean(key, enabled).apply()
+        syncSettings?.put(key, enabled.toString())
+    }
+
+    /**
+     * Applies a value received from sync without writing it back to the
+     * sync settings table (which would create a new local timestamp).
+     */
+    fun applySynced(key: String, value: String) {
+        when (key) {
+            KEY_DAILY_GOAL -> value.toIntOrNull()?.let {
+                prefs.edit().putInt(KEY_DAILY_GOAL, it.coerceIn(15, 720)).apply()
+            }
+            KEY_HABIT_MORNING, KEY_HABIT_AFTERNOON, KEY_HABIT_EVENING ->
+                value.toIntOrNull()?.let {
+                    prefs.edit().putInt(key, it.coerceIn(0, 23 * 60 + 59)).apply()
+                }
+            KEY_HABIT_MORNING_ENABLED, KEY_HABIT_AFTERNOON_ENABLED,
+            KEY_HABIT_EVENING_ENABLED ->
+                value.toBooleanStrictOrNull()?.let {
+                    prefs.edit().putBoolean(key, it).apply()
+                }
+        }
     }
 
     fun exportPreferences(): Map<String, Any?> = prefs.all
@@ -141,7 +162,7 @@ class SettingsStore(context: Context) {
     }
 
     companion object {
-        private const val KEY_DAILY_GOAL = "daily_goal_minutes"
+        const val KEY_DAILY_GOAL = "daily_goal_minutes"
         private const val KEY_PRESET_ID = "selected_preset_id"
         private const val KEY_DEFAULT_MODE = "default_mode"
         private const val KEY_KEEP_SCREEN_ON = "keep_screen_on"
@@ -153,12 +174,26 @@ class SettingsStore(context: Context) {
         private const val KEY_NOTIFICATION_PROMPTED = "notification_prompted"
         private const val KEY_OPEN_HOUR_REMINDER = "open_hour_reminder"
         private const val KEY_LAST_OPEN_REMINDER = "last_open_reminder"
-        private const val KEY_HABIT_MORNING = "habit_morning_minutes"
-        private const val KEY_HABIT_AFTERNOON = "habit_afternoon_minutes"
-        private const val KEY_HABIT_EVENING = "habit_evening_minutes"
-        private const val KEY_HABIT_MORNING_ENABLED = "habit_morning_enabled"
-        private const val KEY_HABIT_AFTERNOON_ENABLED = "habit_afternoon_enabled"
-        private const val KEY_HABIT_EVENING_ENABLED = "habit_evening_enabled"
+        const val KEY_HABIT_MORNING = "habit_morning_minutes"
+        const val KEY_HABIT_AFTERNOON = "habit_afternoon_minutes"
+        const val KEY_HABIT_EVENING = "habit_evening_minutes"
+        const val KEY_HABIT_MORNING_ENABLED = "habit_morning_enabled"
+        const val KEY_HABIT_AFTERNOON_ENABLED = "habit_afternoon_enabled"
+        const val KEY_HABIT_EVENING_ENABLED = "habit_evening_enabled"
+
+        fun slotMinutesKey(slot: HabitReminderSlot): String? = when (slot) {
+            HabitReminderSlot.MORNING -> KEY_HABIT_MORNING
+            HabitReminderSlot.AFTERNOON -> KEY_HABIT_AFTERNOON
+            HabitReminderSlot.EVENING -> KEY_HABIT_EVENING
+            HabitReminderSlot.NONE -> null
+        }
+
+        fun slotEnabledKey(slot: HabitReminderSlot): String? = when (slot) {
+            HabitReminderSlot.MORNING -> KEY_HABIT_MORNING_ENABLED
+            HabitReminderSlot.AFTERNOON -> KEY_HABIT_AFTERNOON_ENABLED
+            HabitReminderSlot.EVENING -> KEY_HABIT_EVENING_ENABLED
+            HabitReminderSlot.NONE -> null
+        }
         private const val KEY_HABIT_SOUND = "habit_sound_key"
         private const val KEY_HABIT_ALERT_LEVEL = "habit_alert_level"
         private const val KEY_HABIT_FOLLOW_UP = "habit_follow_up_enabled"

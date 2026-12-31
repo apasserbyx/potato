@@ -18,10 +18,7 @@ class TimerAlarm(private val context: Context) {
                     !manager.canScheduleExactAlarms() -> {
                     manager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, atMillis, pending)
                 }
-                Build.VERSION.SDK_INT >= Build.VERSION_CODES.M -> {
-                    manager.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, atMillis, pending)
-                }
-                else -> manager.setExact(AlarmManager.RTC_WAKEUP, atMillis, pending)
+                else -> manager.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, atMillis, pending)
             }
         } catch (_: SecurityException) {
             manager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, atMillis, pending)

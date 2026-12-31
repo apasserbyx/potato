@@ -205,9 +205,10 @@ fun SettingsScreen(onDataChanged: () -> Unit) {
     }
 
     val audioPermissionLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.RequestMultiplePermissions()
-    ) {
-        audioPickerLauncher.launch(arrayOf("audio/*"))
+        ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        if (granted) audioPickerLauncher.launch(arrayOf("audio/*"))
+        else Toast.makeText(context,"此版本的 Android 需要写入通知音目录，可改用内置提示音。",Toast.LENGTH_LONG).show()
     }
 
     val backupImportLauncher = rememberLauncherForActivityResult(
@@ -236,7 +237,18 @@ fun SettingsScreen(onDataChanged: () -> Unit) {
         presets = app.presets.all()
     }
 
-    LaunchedEffect(Unit) { reloadPresets() }
+    LaunchedEffect(Unit) {
+        app.sync.revision.collect {
+            reloadPresets()
+            goal = settings.dailyGoalMinutes
+            habitMorningMin = settings.habitSlotMinutes(HabitReminderSlot.MORNING)
+            habitAfternoonMin = settings.habitSlotMinutes(HabitReminderSlot.AFTERNOON)
+            habitEveningMin = settings.habitSlotMinutes(HabitReminderSlot.EVENING)
+            habitMorningEnabled = settings.habitSlotEnabled(HabitReminderSlot.MORNING)
+            habitAfternoonEnabled = settings.habitSlotEnabled(HabitReminderSlot.AFTERNOON)
+            habitEveningEnabled = settings.habitSlotEnabled(HabitReminderSlot.EVENING)
+        }
+    }
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
         notificationsEnabled = NotificationManagerCompat.from(context).areNotificationsEnabled()
         channelStatusVersion++
@@ -323,34 +335,16 @@ fun SettingsScreen(onDataChanged: () -> Unit) {
 
     fun openAudioImporter(target: SoundTarget) {
         audioTarget = target
-        val permissions = when {
-            Build.VERSION.SDK_INT >= 33 -> arrayOf(Manifest.permission.READ_MEDIA_AUDIO)
-            Build.VERSION.SDK_INT <= 28 -> arrayOf(
-                Manifest.permission.READ_EXTERNAL_STORAGE,
-                Manifest.permission.WRITE_EXTERNAL_STORAGE
-            )
-            else -> arrayOf(Manifest.permission.READ_EXTERNAL_STORAGE)
-        }
-        val missing = permissions.filter {
-            ContextCompat.checkSelfPermission(context, it) != PackageManager.PERMISSION_GRANTED
-        }
-        if (missing.isEmpty()) {
-            audioPickerLauncher.launch(arrayOf("audio/*"))
-        } else {
-            audioPermissionLauncher.launch(missing.toTypedArray())
-        }
+        if (Build.VERSION.SDK_INT <= 28 && ContextCompat.checkSelfPermission(context,
+                Manifest.permission.WRITE_EXTERNAL_STORAGE) != PackageManager.PERMISSION_GRANTED) {
+            audioPermissionLauncher.launch(Manifest.permission.WRITE_EXTERNAL_STORAGE)
+        } else audioPickerLauncher.launch(arrayOf("audio/*"))
     }
 
     fun openHabitChannelSettings(channelId: String) {
-        val intent = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            Intent(Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS).apply {
-                putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
-                putExtra(Settings.EXTRA_CHANNEL_ID, channelId)
-            }
-        } else {
-            Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).apply {
-                putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
-            }
+        val intent = Intent(Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS).apply {
+            putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
+            putExtra(Settings.EXTRA_CHANNEL_ID, channelId)
         }
         runCatching { context.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
     }
@@ -529,6 +523,8 @@ fun SettingsScreen(onDataChanged: () -> Unit) {
             }
         }
 
+        item { SectionLabel("设备同步") }
+        item { SyncPanel(app.sync) }
         item { SectionLabel("提醒与后台") }
 
         item {
@@ -647,7 +643,7 @@ fun SettingsScreen(onDataChanged: () -> Unit) {
                     DividerLine()
                     SettingRow(
                         title = "导入本地提示音",
-                        subtitle = "选择小于 5MB 的音频文件；会请求媒体读取权限",
+                        subtitle = "从系统文件选择器导入不超过 5 MB 的音频",
                         trailing = "导入",
                         onClick = { openAudioImporter(SoundTarget.HABIT) }
                     )
@@ -929,7 +925,7 @@ fun SettingsScreen(onDataChanged: () -> Unit) {
                     }
                     Spacer(Modifier.height(8.dp))
                     Text(
-                        "Potato 1.0 · 本地优先，无需账号。\n专注记录只保存在这台设备上，随时可以导出。",
+                        "Potato ${com.potato.focus.BuildConfig.VERSION_NAME} · 无需账号。\n记录保存在本机，可备份或与已配对的电脑同步。",
                         style = MaterialTheme.typography.bodyMedium,
                         color = palette.muted
                     )
@@ -981,11 +977,16 @@ fun SettingsScreen(onDataChanged: () -> Unit) {
             onDismissRequest = { showClearDialog = false },
             containerColor = palette.surface,
             title = { Text("清空所有记录？") },
-            text = { Text("所有土豆、正计时、休息和习惯打卡记录都会被删除；任务、习惯和节奏保留。这个操作无法撤销。") },
+            text = { Text("将删除计时和习惯打卡记录，保留任务、习惯和节奏。删除会同步到已配对的电脑，无法撤销。") },
             confirmButton = {
                 TextButton(onClick = {
-                    app.sessions.clearAll()
-                    app.habitLogs.clearAll()
+                    val db = app.database.writableDatabase
+                    db.beginTransaction()
+                    try {
+                        app.sessions.clearAll()
+                        app.habitLogs.clearAll()
+                        db.setTransactionSuccessful()
+                    } finally { db.endTransaction() }
                     showClearDialog = false
                     onDataChanged()
                 }) { Text("清空", color = palette.danger) }

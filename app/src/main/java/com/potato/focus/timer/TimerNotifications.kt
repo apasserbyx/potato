@@ -6,11 +6,11 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.media.AudioAttributes
-import android.os.Build
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import com.potato.focus.MainActivity
 import com.potato.focus.R
+import com.potato.focus.util.notifyIfAllowed
 import com.potato.focus.util.TimeFormat
 
 object TimerNotifications {
@@ -25,7 +25,6 @@ object TimerNotifications {
     const val ID_HABIT_END = 1004
 
     fun createChannels(context: Context) {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
         val manager = context.getSystemService(NotificationManager::class.java)
         val ongoing = NotificationChannel(
             CHANNEL_ONGOING,
@@ -113,9 +112,7 @@ object TimerNotifications {
             } else {
                 builder.setWhen(snapshot.endsAt)
                 builder.setUsesChronometer(true)
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
-                    builder.setChronometerCountDown(true)
-                }
+                builder.setChronometerCountDown(true)
             }
         } else {
             builder.setUsesChronometer(false)
@@ -137,9 +134,7 @@ object TimerNotifications {
 
     fun update(context: Context, snapshot: TimerSnapshot) {
         if (!snapshot.isActive) return
-        runCatching {
-            NotificationManagerCompat.from(context).notify(ID_ONGOING, ongoing(context, snapshot))
-        }
+        notifyIfAllowed(context,ID_ONGOING) { ongoing(context, snapshot) }
     }
 
     fun postFocusComplete(context: Context, snapshot: TimerSnapshot, nextPhase: TimerPhase) {
@@ -159,9 +154,7 @@ object TimerNotifications {
             .setAutoCancel(true)
             .setCategory(NotificationCompat.CATEGORY_ALARM)
             .setPriority(NotificationCompat.PRIORITY_HIGH)
-        runCatching {
-            NotificationManagerCompat.from(context).notify(ID_FOCUS_END, builder.build())
-        }
+        notifyIfAllowed(context,ID_FOCUS_END) { builder.build() }
     }
 
     fun postHabitComplete(context: Context, habitName: String) {
@@ -175,9 +168,7 @@ object TimerNotifications {
             .setCategory(NotificationCompat.CATEGORY_ALARM)
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setDefaults(NotificationCompat.DEFAULT_ALL)
-        runCatching {
-            NotificationManagerCompat.from(context).notify(ID_HABIT_END, builder.build())
-        }
+        notifyIfAllowed(context,ID_HABIT_END) { builder.build() }
     }
 
     fun postBreakComplete(context: Context, snapshot: TimerSnapshot) {
@@ -201,9 +192,7 @@ object TimerNotifications {
                 serviceAction(context, TimerService.ACTION_START_NEXT, 104)
             )
         }
-        runCatching {
-            NotificationManagerCompat.from(context).notify(ID_BREAK_END, builder.build())
-        }
+        notifyIfAllowed(context,ID_BREAK_END) { builder.build() }
     }
 
     fun cancelOngoing(context: Context) {

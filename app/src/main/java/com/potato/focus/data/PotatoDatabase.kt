@@ -7,9 +7,9 @@ import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteOpenHelper
 import java.util.UUID
 
-class PotatoDatabase(context: Context) : SQLiteOpenHelper(
+class PotatoDatabase(context: Context, name: String? = "potato.db") : SQLiteOpenHelper(
     context,
-    "potato.db",
+    name,
     null,
     DATABASE_VERSION
 ) {
@@ -94,6 +94,7 @@ class PotatoDatabase(context: Context) : SQLiteOpenHelper(
 
         createHabitTables(db)
         createSyncTables(db)
+        Journal.create(db)
         seedPresets(db)
     }
 
@@ -215,7 +216,7 @@ class PotatoDatabase(context: Context) : SQLiteOpenHelper(
             db.execSQL("ALTER TABLE sessions ADD COLUMN habit_id INTEGER")
             createHabitTables(db)
         }
-        if (oldVersion < 3) {
+        if (oldVersion == 2) {
             db.execSQL("ALTER TABLE habits ADD COLUMN reminder_mode TEXT NOT NULL DEFAULT 'SLOT'")
             db.execSQL("ALTER TABLE habits ADD COLUMN reminder_minutes INTEGER NOT NULL DEFAULT -1")
             db.execSQL("ALTER TABLE habits ADD COLUMN sound_key TEXT NOT NULL DEFAULT ''")
@@ -223,12 +224,14 @@ class PotatoDatabase(context: Context) : SQLiteOpenHelper(
             db.execSQL("ALTER TABLE habits ADD COLUMN icon_image_path TEXT NOT NULL DEFAULT ''")
         }
         if (oldVersion < 4) {
-            upgradeToV4(db)
+            upgradeToV4(db, oldVersion < 2)
         }
+        if (oldVersion < 5) Journal.create(db)
     }
 
-    private fun upgradeToV4(db: SQLiteDatabase) {
+    private fun upgradeToV4(db: SQLiteDatabase, freshHabits: Boolean) {
         listOf("sessions", "tasks", "presets", "habits", "habit_logs").forEach { table ->
+            if (freshHabits && table.startsWith("habit")) return@forEach
             db.execSQL("ALTER TABLE $table ADD COLUMN sync_id TEXT NOT NULL DEFAULT ''")
             db.execSQL("ALTER TABLE $table ADD COLUMN updated_at INTEGER NOT NULL DEFAULT 0")
             db.execSQL("ALTER TABLE $table ADD COLUMN deleted_at INTEGER")
@@ -263,7 +266,7 @@ class PotatoDatabase(context: Context) : SQLiteOpenHelper(
     }
 
     companion object {
-        const val DATABASE_VERSION = 4
+        const val DATABASE_VERSION = 5
     }
 }
 
@@ -367,10 +370,20 @@ class SessionDao(private val helper: PotatoDatabase) {
     }
 
     fun sessionsSince(startMillis: Long): List<FocusSession> =
-        query("started_at >= ?", arrayOf(startMillis.toString()), "started_at DESC")
+        adjusted(query("started_at >= ?", arrayOf(startMillis.toString()), "started_at DESC"))
 
     fun allSessions(): List<FocusSession> =
-        query(null, null, "started_at DESC")
+        adjusted(query(null, null, "started_at DESC"))
+
+    private fun adjusted(sessions: List<FocusSession>): List<FocusSession> {
+        val deductions = mutableMapOf<String, Int>()
+        helper.readableDatabase.rawQuery("SELECT id, seconds FROM sync_deductions", null).use {
+            while (it.moveToNext()) deductions[it.getString(0)] = it.getInt(1)
+        }
+        return sessions.map { s ->
+            deductions[s.syncId]?.let { s.copy(focusedSeconds = (s.focusedSeconds - it).coerceAtLeast(0)) } ?: s
+        }
+    }
 
     fun allSessionsIncludingDeleted(): List<FocusSession> =
         query(null, null, "started_at DESC", includeDeleted = true)
@@ -493,6 +506,38 @@ class TaskDao(private val helper: PotatoDatabase) {
             put("updated_at", now)
         }
         return helper.writableDatabase.insert("tasks", null, values)
+    }
+
+    /** Only update edited columns. A concurrently synced change to another field survives. */
+    fun edit(original: TaskItem, title: String, tag: String, estimate: Int): Boolean {
+        require(title.isNotBlank() && estimate in 1..20)
+        val values = ContentValues()
+        val match = mutableListOf("sync_id = ?", "deleted_at IS NULL")
+        val args = mutableListOf(original.syncId)
+        fun field(name: String, before: String, after: String) {
+            if (before == after) return
+            values.put(name, after)
+            match += "$name IN (?, ?)"
+            args.add(before)
+            args.add(after)
+        }
+        field("title", original.title, title.trim())
+        field("tag", original.tag, tag.trim())
+        field("estimate_pomodoros", original.estimatePomodoros.toString(), estimate.toString())
+        if (values.size() == 0) return true
+        values.put("updated_at", System.currentTimeMillis())
+        return helper.writableDatabase.update("tasks", values, match.joinToString(" AND "), args.toTypedArray()) == 1
+    }
+
+    fun toggleCompleted(original: TaskItem): Boolean {
+        val now = System.currentTimeMillis()
+        val old = original.completedAt
+        val filter = if (old == null) "completed_at IS NULL" else "completed_at = ?"
+        val args = if (old == null) arrayOf(original.syncId) else arrayOf(original.syncId,old.toString())
+        return helper.writableDatabase.update("tasks", ContentValues().apply {
+            if (old == null) put("completed_at", now) else putNull("completed_at")
+            put("updated_at", now)
+        }, "sync_id = ? AND deleted_at IS NULL AND $filter", args) == 1
     }
 
     fun setCompleted(id: Long, completed: Boolean) {

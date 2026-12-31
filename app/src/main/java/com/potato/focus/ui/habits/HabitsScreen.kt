@@ -142,6 +142,8 @@ fun HabitsScreen(
     val today = TimeFormat.localDate(System.currentTimeMillis())
 
     var habits by remember { mutableStateOf<List<Habit>>(emptyList()) }
+    var archived by remember { mutableStateOf<List<Habit>>(emptyList()) }
+    var showArchived by remember { mutableStateOf(false) }
     var todayLogs by remember { mutableStateOf<Map<Long, HabitLog>>(emptyMap()) }
     var recentLogs by remember { mutableStateOf<List<HabitLog>>(emptyList()) }
     var editingHabit by remember { mutableStateOf<Habit?>(null) }
@@ -153,7 +155,9 @@ fun HabitsScreen(
     var detailLogs by remember { mutableStateOf<List<HabitLog>>(emptyList()) }
 
     fun reload() {
-        habits = app.habits.activeHabits()
+        val all = app.habits.allHabits()
+        habits = all.filter { it.archivedAt == null }
+        archived = all.filter { it.archivedAt != null }.sortedByDescending { it.archivedAt }
         todayLogs = app.habitLogs.logsForDate(today)
         recentLogs = app.habitLogs.logsSince(today.minusDays(180))
     }
@@ -446,6 +450,26 @@ fun HabitsScreen(
             }
         }
 
+        if (archived.isNotEmpty()) {
+            item(key = "archive-switch") {
+                TextButton(onClick = { showArchived = !showArchived }, modifier = Modifier.fillMaxWidth()) {
+                    Text(if (showArchived) "收起归档" else "查看已归档习惯（${archived.size}）", color = palette.muted)
+                }
+            }
+            if (showArchived) items(archived, key = { "archived-${it.syncId}" }) { habit ->
+                PotatoCard(Modifier.fillMaxWidth()) {
+                    Row(Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically) {
+                        Text(habit.name, Modifier.weight(1f), color = palette.ink, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                        TextButton(onClick = {
+                            if (app.habits.restoreArchived(habit)) HabitReminderScheduler.scheduleAll(context)
+                            reload()
+                            onChanged()
+                        }) { Text("恢复", color = palette.focus) }
+                    }
+                }
+            }
+        }
         item { Spacer(Modifier.height(24.dp)) }
         }
     }
@@ -580,8 +604,8 @@ fun HabitsScreen(
         AlertDialog(
             onDismissRequest = { pendingArchive = null },
             containerColor = palette.surface,
-            title = { Text("移除这个习惯？") },
-            text = { Text("它会从今日清单和提醒中移除，历史记录仍会保留。") },
+            title = { Text("归档这个习惯？") },
+            text = { Text("归档会暂停提醒并保留历史。可在习惯页底部恢复，变更会同步到已配对的电脑。") },
             confirmButton = {
                 TextButton(onClick = {
                     app.habits.archive(habit.id)
@@ -589,7 +613,7 @@ fun HabitsScreen(
                     pendingArchive = null
                     reload()
                     onChanged()
-                }) { Text("移除", color = palette.danger) }
+                }) { Text("归档", color = palette.danger) }
             },
             dismissButton = {
                 TextButton(onClick = { pendingArchive = null }) { Text("取消") }
@@ -944,12 +968,6 @@ private fun HabitEditorSheet(
         }
     }
 
-    val imagePermissionLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.RequestMultiplePermissions()
-    ) {
-        imagePicker.launch("image/*")
-    }
-
     val audioPicker = rememberLauncherForActivityResult(
         ActivityResultContracts.OpenDocument()
     ) { uri ->
@@ -967,43 +985,17 @@ private fun HabitEditorSheet(
     }
 
     val audioPermissionLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.RequestMultiplePermissions()
-    ) {
-        audioPicker.launch(arrayOf("audio/*"))
+        ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        if (granted) audioPicker.launch(arrayOf("audio/*"))
+        else error = "此版本的 Android 需要写入通知音目录，可改用内置提示音。"
     }
 
     fun openAudioPicker() {
-        val permissions = when {
-            Build.VERSION.SDK_INT >= 33 -> arrayOf(Manifest.permission.READ_MEDIA_AUDIO)
-            Build.VERSION.SDK_INT <= 28 -> arrayOf(
-                Manifest.permission.READ_EXTERNAL_STORAGE,
-                Manifest.permission.WRITE_EXTERNAL_STORAGE
-            )
-            else -> arrayOf(Manifest.permission.READ_EXTERNAL_STORAGE)
-        }
-        val missing = permissions.filter {
-            ContextCompat.checkSelfPermission(context, it) != PackageManager.PERMISSION_GRANTED
-        }
-        if (missing.isEmpty()) {
-            audioPicker.launch(arrayOf("audio/*"))
-        } else {
-            audioPermissionLauncher.launch(missing.toTypedArray())
-        }
-    }
-
-    fun openImagePicker() {
-        val permissions = when {
-            Build.VERSION.SDK_INT >= 33 -> arrayOf(Manifest.permission.READ_MEDIA_IMAGES)
-            else -> arrayOf(Manifest.permission.READ_EXTERNAL_STORAGE)
-        }
-        val missing = permissions.filter {
-            ContextCompat.checkSelfPermission(context, it) != PackageManager.PERMISSION_GRANTED
-        }
-        if (missing.isEmpty()) {
-            imagePicker.launch("image/*")
-        } else {
-            imagePermissionLauncher.launch(missing.toTypedArray())
-        }
+        if (Build.VERSION.SDK_INT <= 28 && ContextCompat.checkSelfPermission(context,
+                Manifest.permission.WRITE_EXTERNAL_STORAGE) != PackageManager.PERMISSION_GRANTED) {
+            audioPermissionLauncher.launch(Manifest.permission.WRITE_EXTERNAL_STORAGE)
+        } else audioPicker.launch(arrayOf("audio/*"))
     }
 
     fun pickReminderTime() {
@@ -1328,7 +1320,7 @@ private fun HabitEditorSheet(
                     tint = habitColor(colorHex)
                 )
                 Spacer(Modifier.width(10.dp))
-                TextButton(onClick = { openImagePicker() }) {
+                TextButton(onClick = { imagePicker.launch("image/*") }) {
                     Text("从相册选择")
                 }
                 if (iconImagePath.isNotBlank()) {
@@ -1404,7 +1396,7 @@ private fun HabitEditorSheet(
                     },
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    Text("移除这个习惯", color = palette.danger)
+                        Text("归档这个习惯", color = palette.danger)
                 }
             }
             Spacer(Modifier.height(20.dp))

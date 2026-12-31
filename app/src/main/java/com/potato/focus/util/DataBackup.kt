@@ -1,5 +1,7 @@
 package com.potato.focus.util
 
+import com.potato.focus.data.Journal
+
 import android.content.ContentValues
 import android.content.Context
 import android.content.Intent
@@ -45,7 +47,7 @@ data class BackupPreview(
 )
 
 object DataBackup {
-    private const val FORMAT_VERSION = 3
+    private const val FORMAT_VERSION = 4
     private const val MAX_BACKUP_BYTES = 100L * 1024 * 1024
     private const val MAX_JSON_BYTES = 20L * 1024 * 1024
     private const val MAX_SOUND_BYTES = 5L * 1024 * 1024
@@ -106,6 +108,7 @@ object DataBackup {
                 val root = JSONObject().apply {
                     put("app", "Potato")
                     put("format", FORMAT_VERSION)
+                    put("syncRows", Journal.backup(app.database.readableDatabase))
                     put("exportedAt", System.currentTimeMillis())
                     put("settings", settingsToJson(app))
                     put("sessions", JSONArray().apply {
@@ -422,6 +425,7 @@ object DataBackup {
                             put("updated_at", System.currentTimeMillis())
                         })
                     }
+                    Journal.restore(db, root.optJSONArray("syncRows"))
                     db.setTransactionSuccessful()
                 } finally {
                     db.endTransaction()
@@ -430,6 +434,8 @@ object DataBackup {
                 if (settingsMap.isNotEmpty()) {
                     app.settings.restorePreferences(settingsMap)
                 }
+                app.syncSettings.seedIfNeeded(app.settings)
+                app.sync.pauseAfterRestore()
                 app.settings.habitChannelGeneration =
                     (System.currentTimeMillis() / 1000L % 1_000_000L).toInt() + 1
                 context.getSharedPreferences("habit_snoozes", Context.MODE_PRIVATE)

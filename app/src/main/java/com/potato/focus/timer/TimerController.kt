@@ -439,7 +439,8 @@ class TimerController(context: Context) {
             habitId = habit.id,
             date = date,
             seconds = seconds,
-            targetSeconds = habit.targetSeconds
+            targetSeconds = habit.targetSeconds,
+            sessionId = snapshot.sessionId
         )
     }
 

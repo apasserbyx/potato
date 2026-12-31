@@ -1,64 +1,109 @@
-name: Android Release
+name: Potato Android and Windows
 
 on:
   push:
-    tags:
-      - "v*"
+    tags: ["v*"]
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
-  build-and-release:
-    runs-on: ubuntu-latest
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 40
+    defaults:
+      run:
+        shell: pwsh
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
 
-      - name: Set up JDK 21
-        uses: actions/setup-java@v5
+      - name: Check release version
+        run: |
+          $version = (Get-Content desktop/version.txt -Raw).Trim()
+          if ($env:GITHUB_REF_TYPE -eq 'tag' -and $env:GITHUB_REF_NAME -cne "v$version") {
+            throw 'Tag does not match desktop/version.txt'
+          }
+
+      - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: "21"
           cache: gradle
 
-      - name: Verify Android SDK
+      - name: Check Android SDK
         run: |
-          echo "ANDROID_HOME=${ANDROID_HOME:-/usr/local/lib/android/sdk}"
-          ls "${ANDROID_HOME:-/usr/local/lib/android/sdk}/platforms"
-          ls "${ANDROID_HOME:-/usr/local/lib/android/sdk}/build-tools"
+          $sdk = $env:ANDROID_HOME
+          if (!(Test-Path "$sdk/platforms/android-35/android.jar") -or
+              !(Test-Path "$sdk/build-tools/35.0.0/aapt2.exe")) {
+            & "$sdk/cmdline-tools/latest/bin/sdkmanager.bat" "platforms;android-35" "build-tools;35.0.0"
+            if ($LASTEXITCODE) { throw 'Failed to install Android SDK 35' }
+          }
 
-      - name: Build debug APK
+      - name: Build Android and Windows
+        run: >
+          .\gradlew.bat --no-daemon --console=plain
+          :app:assembleDebug :desktop:runtimeJars :desktop:launcherIcon
+
+      - name: Package one self-contained Windows installer and the Android APK
+        run: .\desktop\package-windows.ps1 -Jdk $env:JAVA_HOME -Destination dist/windows -SkipBuild -WithAndroid
+
+      - name: Bundle the static site and write SHA-256 checksums
         run: |
-          chmod +x gradlew
-          ./gradlew :app:testDebugUnitTest :app:assembleDebug --no-daemon
+          $version = (Get-Content desktop/version.txt -Raw).Trim()
+          $output = (Resolve-Path dist/windows).Path
+          $site = Join-Path $output "Potato-$version-Site.zip"
+          [IO.Compression.ZipFile]::CreateFromDirectory((Resolve-Path site).Path, $site)
+          $hashes = Get-ChildItem $output -Filter 'Potato-*' -File | Sort-Object Name | ForEach-Object {
+            "$((Get-FileHash -LiteralPath $_.FullName).Hash)  $($_.Name)"
+          }
+          $hashes | Set-Content (Join-Path $output 'SHA256SUMS.txt') -Encoding ascii
 
-      - name: Prepare release asset
+      - name: Stage packages for release
         if: startsWith(github.ref, 'refs/tags/')
-        run: |
-          mkdir -p release
-          cp app/build/outputs/apk/debug/app-debug.apk "release/Potato-${GITHUB_REF_NAME}-debug.apk"
-
-      - name: Publish GitHub Release
-        if: startsWith(github.ref, 'refs/tags/')
-        uses: softprops/action-gh-release@v2
+        uses: actions/upload-artifact@v4
         with:
-          name: "Potato ${{ github.ref_name }} · Debug"
-          body: |
-            Potato Android 测试版。
+          name: potato-release
+          path: |
+            dist/windows/Potato-*-Setup.exe
+            dist/windows/Potato-*-Android.apk
+            dist/windows/Potato-*-Site.zip
+            dist/windows/SHA256SUMS.txt
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 3
 
-            - 包名：`com.potato.focus`
-            - 应用版本：1.0
-            - 最低系统：Android 8.0
-            - 构建：GitHub Actions Debug 构建
-            - 安装前请确认已允许安装未知来源应用
-            - 该版本使用 GitHub Actions 生成的 Debug 签名，与本地 debug 包签名可能不同
-            - 如果手机已安装本地 debug 包，直接覆盖安装可能失败；请先导出数据，再卸载旧包安装
-            - 该版本仅用于个人测试
+  publish:
+    if: startsWith(github.ref, 'refs/tags/')
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: potato-release
+          path: release
 
-            完整功能与构建说明见仓库 README。
-          files: release/Potato-*-debug.apk
-          prerelease: true
-          fail_on_unmatched_files: true
-          generate_release_notes: true
+      - name: Publish packages for the release tag
+        working-directory: release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          cat > ../notes.md <<'NOTES'
+          Android 和 Windows 可以各自离线计时、管理任务和打卡。手机通过同一局域网或 USB 网络共享发起双向同步。首次配对前请备份，并核对两端指纹与记录数量。
+
+          - **Android.apk** 用于 Android 8.0 及以上。GitHub Actions 使用临时调试签名，可能无法覆盖本地包或其他构建。遇到签名冲突请保留原应用和数据，优先选用同签名更新。
+          - **Setup.exe** 是唯一的 Windows x64 安装包，内置 Java，可自选新目录或空目录。先从托盘退出旧版。程序未做商业代码签名。
+          - **Site.zip** 解压后打开 `index.html`，可离线阅读两端介绍和同步指南。
+          - **SHA256SUMS.txt** 用于核对以上三个下载文件。
+
+          [安装、配对和冲突处理](https://github.com/apasserbyx/potato/blob/main/docs/LOCAL_SYNC.md)
+          NOTES
+          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag \
+            --title "Potato $GITHUB_REF_NAME · Android + Windows" --prerelease --notes-file ../notes.md \
+            "Potato-$version-Android.apk" "Potato-$version-Setup.exe" "Potato-$version-Site.zip" SHA256SUMS.txt

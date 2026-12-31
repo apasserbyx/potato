@@ -23,7 +23,7 @@ object CustomSoundStorage {
     ): String? = withContext(Dispatchers.IO) {
         runCatching {
             if (!mime.startsWith("audio/")) return@runCatching null
-            if (bytes.size > MAX_BYTES) return@runCatching null
+            if (bytes.isEmpty() || bytes.size > MAX_BYTES) return@runCatching null
             val safeName = fileName.substringAfterLast('/').ifBlank {
                 "Potato-${System.currentTimeMillis()}.mp3"
             }
@@ -42,11 +42,15 @@ object CustomSoundStorage {
                     MediaStore.VOLUME_EXTERNAL_PRIMARY
                 )
                 val itemUri = resolver.insert(collection, values) ?: return@runCatching null
-                resolver.openOutputStream(itemUri)?.use { it.write(bytes) }
-                    ?: return@runCatching null
-                values.clear()
-                values.put(MediaStore.Audio.Media.IS_PENDING, 0)
-                resolver.update(itemUri, values, null, null)
+                try {
+                    checkNotNull(resolver.openOutputStream(itemUri)).use { it.write(bytes) }
+                    values.clear()
+                    values.put(MediaStore.Audio.Media.IS_PENDING, 0)
+                    check(resolver.update(itemUri, values, null, null) == 1)
+                } catch (e: Exception) {
+                    resolver.delete(itemUri, null, null)
+                    throw e
+                }
                 return@runCatching "media:$itemUri"
             } else {
                 val dir = File(
@@ -90,48 +94,19 @@ object CustomSoundStorage {
             }
             val fileName = "Potato-${System.currentTimeMillis()}.$extension"
 
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                val values = ContentValues().apply {
-                    put(MediaStore.Audio.Media.DISPLAY_NAME, fileName)
-                    put(MediaStore.Audio.Media.MIME_TYPE, mime)
-                    put(
-                        MediaStore.Audio.Media.RELATIVE_PATH,
-                        Environment.DIRECTORY_NOTIFICATIONS + "/Potato"
-                    )
-                    put(MediaStore.Audio.Media.IS_PENDING, 1)
+            // Document providers may omit or misreport SIZE. Check while reading, before publishing.
+            val bytes = resolver.openInputStream(uri)?.use { input ->
+                val buffer = ByteArray(8192)
+                val output = java.io.ByteArrayOutputStream()
+                while (true) {
+                    val n = input.read(buffer)
+                    if (n < 0) break
+                    if (output.size() + n > MAX_BYTES) return@runCatching null
+                    output.write(buffer,0,n)
                 }
-                val collection = MediaStore.Audio.Media.getContentUri(
-                    MediaStore.VOLUME_EXTERNAL_PRIMARY
-                )
-                val itemUri = resolver.insert(collection, values) ?: return@runCatching null
-                resolver.openInputStream(uri)?.use { input ->
-                    resolver.openOutputStream(itemUri)?.use { output ->
-                        input.copyTo(output)
-                    }
-                } ?: return@runCatching null
-                values.clear()
-                values.put(MediaStore.Audio.Media.IS_PENDING, 0)
-                resolver.update(itemUri, values, null, null)
-                return@runCatching "media:$itemUri"
-            } else {
-                val dir = File(
-                    Environment.getExternalStoragePublicDirectory(
-                        Environment.DIRECTORY_NOTIFICATIONS
-                    ),
-                    "Potato"
-                ).apply { mkdirs() }
-                val file = File(dir, fileName)
-                resolver.openInputStream(uri)?.use { input ->
-                    file.outputStream().use { output -> input.copyTo(output) }
-                } ?: return@runCatching null
-                MediaScannerConnection.scanFile(
-                    context,
-                    arrayOf(file.absolutePath),
-                    arrayOf(mime),
-                    null
-                )
-                return@runCatching "media:${Uri.fromFile(file)}"
-            }
+                output.toByteArray()
+            } ?: return@runCatching null
+            importBytes(context,fileName,mime,bytes)
         }.getOrNull()
     }
 }

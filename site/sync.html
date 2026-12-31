@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Potato · 两台设备各加一杯，最后算几杯？ · apasserbyx</title>
+  <meta name="description" content="用一杯水看懂进度合并。附上 Android 和 Windows 的 Wi-Fi、USB 网络共享配对方法，以及重叠记录和连不上电脑时的处理步骤。">
+  <meta name="theme-color" content="#ffffff">
+  <meta property="og:title" content="Potato · 两台设备各加一杯，最后算几杯？">
+  <meta property="og:description" content="用一杯水看懂进度合并。附上 Android 和 Windows 的 Wi-Fi、USB 网络共享配对方法，以及重叠记录和连不上电脑时的处理步骤。">
+  <meta property="og:type" content="article">
+  <link rel="icon" href="assets/potato.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="assets/potato.css">
+  <script src="assets/potato.js" defer></script>
+</head>
+<body class="view-sync">
+<a class="skip" href="#main">跳到正文</a>
+<header class="masthead">
+  <a href="https://apasserbyx.github.io/" class="logo"><img src="assets/apasserbyx.svg" width="590" height="74" alt="apasserbyx 博客"></a>
+  <nav aria-label="博客导航">
+    <a href="https://apasserbyx.github.io/archive/"><b>BLOG</b> 文章</a>
+    <a href="https://apasserbyx.github.io/projects/#potato"><b>PROJECTS</b> 项目</a>
+    <a href="https://apasserbyx.github.io/about/"><b>ABOUT</b> 关于</a>
+    <a href="https://github.com/apasserbyx/potato" aria-label="GitHub 仓库" title="GitHub 仓库"><svg class="git" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .6a11.7 11.7 0 0 0-3.7 22.8c.58.1.8-.25.8-.57v-2.2c-3.26.7-3.95-1.4-3.95-1.4-.53-1.36-1.3-1.72-1.3-1.72-1.05-.72.08-.71.08-.71 1.17.08 1.79 1.2 1.79 1.2 1.04 1.8 2.73 1.28 3.4.98.11-.76.41-1.28.75-1.57-2.6-.3-5.33-1.3-5.33-5.78 0-1.28.46-2.33 1.2-3.15-.12-.3-.51-1.49.12-3.1 0 0 .98-.31 3.22 1.2a11 11 0 0 1 5.87 0c2.24-1.51 3.22-1.2 3.22-1.2.63 1.61.24 2.8.12 3.1a4.56 4.56 0 0 1 1.2 3.15c0 4.49-2.73 5.48-5.34 5.77.42.36.8 1.08.8 2.17v3.26c0 .32.2.68.8.57A11.7 11.7 0 0 0 12 .6Z"/></svg></a>
+  </nav>
+</header>
+<nav class="crumb wrap" aria-label="Potato 项目导航"><a href="index.html">← Potato</a><a href="android.html">Android</a><a href="windows.html">Windows</a><a href="sync.html" aria-current="page">同步指南</a></nav>
+<main id="main">
+<article class="wrap feature guide">
+  <header class="article-head">
+    <h1 class="cue">本地同步<small>POTATO / LOCAL SYNC</small></h1>
+    <p class="lead">两台设备各加一杯，最后算几杯？</p>
+    <p>早上出门前，两边都记着 2 杯水。午饭时在手机上加了一杯，下午又在电脑上加了一杯。现在两边都显示 3，晚上同步后应该是 4。</p>
+    <nav class="contents" aria-label="本篇目录">
+      <a href="#pair">01　第一次配对</a>
+      <a href="#merge">02　进度不一样怎么办</a>
+      <a href="#trouble">03　连不上电脑时</a>
+    </nav>
+  </header>
+  <section class="demo" data-demo aria-labelledby="demo-label">
+    <h2 class="caption" id="demo-label">DEMO <span>试着合并两次打卡</span></h2>
+    <div class="cups">
+      <div><h3>Android <span>手机</span></h3><p><span data-count>3</span> 杯</p><button type="button" data-add aria-label="在手机上加一杯" hidden>＋ 一杯</button></div>
+      <div><h3>Windows <span>电脑</span></h3><p><span data-count>3</span> 杯</p><button type="button" data-add aria-label="在电脑上加一杯" hidden>＋ 一杯</button></div>
+    </div>
+    <p class="equation" role="status" aria-atomic="true">上次 2 杯 ＋ 手机 1 杯 ＋ 电脑 1 杯 ＝ 4 杯</p>
+    <div class="actions" hidden><button type="button" class="primary" data-merge>模拟同步 <span aria-hidden="true">↔</span></button><button type="button" class="reset" data-reset>重置示例</button></div>
+    <p class="hint">只演示同一天、同一个习惯的计数。在此页操作不会读取或修改应用数据。</p>
+  </section>
+  <div class="prose">
+    <div class="meta"><span>使用笔记</span><time datetime="2026-12-31">2026.12.31</time><span>4 分钟</span><span>v1.2.0</span></div>
+    <h2 id="pair">第一次配对</h2>
+    <p>先在手机「设置 → 数据」导出完整备份。准备好一部 Android 手机和一台 Windows 电脑，两边都打开 Potato。两种接法选一种就够了。</p>
+    <ul>
+      <li><strong>Wi-Fi</strong>　两台设备接入能互相访问的家庭网络。电脑也可以用网线连接同一个路由器。</li>
+      <li><strong>USB 数据线</strong>　接好线，在手机的热点或网络共享设置里打开「USB 网络共享」。无需 USB 调试。仅充电或传文件模式无法同步，电脑可能会使用手机的移动数据。</li>
+    </ul>
+    <ol>
+      <li>在电脑「设备同步」里找到对应的 Wi-Fi、局域网或 USB 网络共享地址，点「开启同步」，再点「生成一次性配对码」。只在可信网络上开启。</li>
+      <li>从手机「设置 → 设备同步 → 配对」选择发现的电脑，或手填电脑端当前显示的 IPv4 地址。点「查看电脑指纹」。</li>
+      <li>逐组对照两块屏幕上的指纹。完全一致再输入六位配对码，点「指纹一致，确认配对」。配对码五分钟内有效。</li>
+      <li>核对手机和电脑的记录数、删除标记。点「确认双向合并」后，双方已有的修改和删除都会传给另一端。</li>
+    </ol>
+    <p>配对后，手机打开「前台自动同步」时，每隔约 25 秒会尝试交换修改。也可以从「管理」里点「立即同步」。手机退到后台、电脑休眠或外出断网，记录仍在各自设备上。</p>
+    <h2 id="merge">进度不一样怎么办</h2>
+    <p>拿喝水来说，Potato 记得每次点「＋」的动作。两边新加的两杯都算，同一个动作传两遍只算一杯。如果现实里只喝了一杯，却在两台设备各点了一次，需要手动减回一杯。</p>
+    <dl>
+      <dt>手机把任务勾成完成，电脑改了标签</dt>
+      <dd>两个修改都能留下。如果改的是同一个字段，采用修改时间较晚的值。建议两边使用自动校时和相同时区。</dd>
+      <dt>一边删除，另一边接着编辑</dt>
+      <dd>同一条记录以删除为准。「全量核对」也会传递删除。只想暂时停用一个习惯，可以先归档，之后还能恢复。</dd>
+      <dt>同一段时间开了两次专注</dt>
+      <dd>两端保存的记录重叠至少一分钟，会在「设备同步」里列出。暂不处理会按两条统计。想留下两条明细，又想少算重复的时间，选「统计去重」。重叠按起止时间估算，无法精确还原每次暂停。</dd>
+      <dd>选「都保留」会分别计时。选「仅保留第一条」或「仅保留第二条」并确认后，另一条和关联的计时打卡将从两端删除。</dd>
+    </dl>
+    <p>两边都可以独立计时。正在运行的表盘留在原设备上，保存后的专注记录才参与同步。图片、音频文件、系统权限和本机的提醒开关也留在各自设备。</p>
+    <h2 id="trouble">连不上电脑时</h2>
+    <details open><summary>插了线，电脑却没有显示手机</summary><p>配对由手机发起。先看电脑「设备同步」里有没有新增 USB 网络共享网卡。打开手机的 USB 网络共享后等几秒，或点「刷新网络」。如果电脑已在其他地址上开启同步，点「关闭同步 / 更换网卡」，再选 USB 的地址。</p></details>
+    <details><summary>手机没有发现电脑，或者查看指纹超时</summary><p>点「重新查找」，也可以手动输入电脑当前显示的地址。确认电脑端已开启同步，电脑没有休眠。检查可信专用网络上的 Windows 防火墙是否允许 Potato 接收 TCP 38761 连接。访客网络可能会隔离设备。不要关闭整个防火墙，也无需在路由器开放外网端口。</p></details>
+    <details><summary>上次能用，今天换了网络</summary><p>电脑切到新的网卡并开启同步。手机进「管理」，选择或填入新地址，再点「校验并更新地址」。如果指纹不匹配，先核实连接的电脑，不要继续输入配对码。</p></details>
+    <details><summary>想暂停同步或更换设备</summary><p>只想手动传输时，关闭手机的「前台自动同步」。要更换设备，先在两端「解除配对」。已有业务记录会保留，对端离线时需要分别解除。</p></details>
+  </div>
+</article>
+<section class="wrap next" aria-label="继续阅读">
+  <a class="line" href="android.html"><span class="ordinal">01</span><strong>手机上，怎么把小事记下来</strong><span class="line-note">ANDROID</span><span class="arrow" aria-hidden="true">→</span></a>
+  <a class="line" href="windows.html"><span class="ordinal">02</span><strong>留在桌面上的 25 分钟</strong><span class="line-note">WINDOWS</span><span class="arrow" aria-hidden="true">→</span></a>
+</section>
+</main>
+<footer class="wrap"><span>© 2026 apasserbyx</span><div><a href="https://github.com/apasserbyx/potato">源码 ↗</a><a href="https://github.com/apasserbyx/potato/releases/tag/v1.2.0">版本记录 ↗</a><a href="#main">回到顶部 ↑</a></div></footer>
+</body>
+</html>

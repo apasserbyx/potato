@@ -1,7 +1,7 @@
 pluginManagement {
     repositories {
-        google()
         mavenCentral()
+        google()
         gradlePluginPortal()
     }
 }
@@ -15,4 +15,4 @@ dependencyResolutionManagement {
 }
 
 rootProject.name = "Potato"
-include(":app")
+include(":app", ":shared", ":desktop")

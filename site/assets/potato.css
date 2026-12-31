@@ -1,0 +1,281 @@
+/* The same typography, rules and title bars as apasserbyx's project notebook. */
+* { box-sizing: border-box }
+:root {
+  --ink: #101010;
+  --rule: #d7d7d7;
+  --muted: #595959;
+  --pad: clamp(22px, 5vw, 110px);
+  --mono: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+}
+body {
+  margin: 0;
+  background: white;
+  color: var(--ink);
+  font: 15px/1.65 Arial, "Microsoft YaHei", sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+a, button { color: inherit; text-decoration: none }
+button { cursor: pointer; border: 0; background: none; font: inherit; padding: 0 }
+button, a { touch-action: manipulation }
+img { width: 100%; height: auto; display: block }
+figure, h1, h2, h3, p { margin: 0 }
+[hidden] { display: none !important }
+::selection { background: var(--ink); color: white }
+:focus-visible { outline: 2px solid #264eff; outline-offset: 4px }
+:target { scroll-margin-top: 24px }
+.skip { position: fixed; top: -100px }
+.skip:focus { top: 0; background: white; padding: 12px; z-index: 10 }
+.wrap { width: min(100% - var(--pad) * 2, 1380px); margin-inline: auto }
+.masthead, .masthead nav, footer, footer div, .crumb, .meta, .line, figcaption, .actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.masthead { height: 78px; padding: 0 var(--pad); gap: 20px }
+.logo { width: clamp(120px, 13vw, 190px) }
+.masthead nav { gap: clamp(18px, 3.2vw, 66px); font-size: 12px; white-space: nowrap }
+.masthead b, .caption, .project-id { font: 600 12px var(--mono); letter-spacing: .12em }
+.masthead nav a { position: relative; padding: 7px 0 }
+.masthead nav a::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0;
+  height: 2px;
+  background: currentColor;
+  transform: scaleX(0);
+  transform-origin: left;
+}
+.masthead nav a:hover::after { transform: scaleX(1) }
+.git { width: 19px; height: 19px; display: block }
+.crumb { gap: clamp(10px, 2.8vw, 48px); border-block: 1px solid var(--rule); font: 13px var(--mono) }
+.crumb a { padding-block: 17px; white-space: nowrap }
+.crumb a:first-child { margin-right: auto; font-weight: bold }
+.crumb [aria-current] { box-shadow: inset 0 -2px; font-weight: bold }
+.crumb a:hover, footer a:hover, .reset:hover, .text-link, .contents a:hover, .prose a {
+  text-decoration: underline;
+  text-underline-offset: 5px;
+}
+footer { padding: 32px 0; border-top: 1px solid var(--rule); gap: 18px; font: 12px/1.8 var(--mono); flex-wrap: wrap }
+footer div { gap: 24px }
+.cue { display: table; font: 900 clamp(38px, 4.4vw, 72px)/1.12 Arial, "Microsoft YaHei", sans-serif; letter-spacing: .03em }
+.cue small {
+  display: block;
+  margin-top: 10px;
+  padding: 4px 11px;
+  min-width: 125px;
+  background: #090909;
+  color: white;
+  font: 11px/1.4 var(--mono);
+  letter-spacing: .2em;
+}
+.primary, .download {
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  background: var(--ink);
+  border: 1px solid var(--ink);
+  color: white;
+  padding: 13px 18px;
+  line-height: 1.25;
+  font-size: 14px;
+}
+.primary span, .arrows button { font: 20px/1 Arial, sans-serif }
+.text-link { display: inline-block; font-size: 13px; padding: 10px 0 }
+
+/* Overview */
+.cover, .feature {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.9fr);
+  column-gap: clamp(42px, 6vw, 110px);
+  align-items: center;
+}
+.cover { padding-block: clamp(40px, 5vw, 85px) clamp(52px, 6vw, 100px) }
+.intro { padding-bottom: 34px }
+.project-id { margin-bottom: clamp(19px, 2vw, 32px); font-size: 11px }
+.project-id span { margin: 0 4px; color: var(--muted) }
+.intro h1 { font-size: clamp(60px, 6.8vw, 106px); line-height: .92; letter-spacing: -.043em }
+.intro h1 img { display: inline-block; width: .56em; vertical-align: top; margin: .07em 0 0 .13em }
+.intro h1 small { margin-top: 17px; letter-spacing: .28em }
+.intro h2 { font-size: clamp(19px, 1.65vw, 26px); margin: clamp(26px, 3vw, 48px) 0 10px }
+.intro p, .article-head p { line-height: 1.95; max-width: 26em; text-wrap: pretty }
+.intro .primary, .download { margin-top: 28px }
+.intro .text-link { margin-left: 16px }
+.stage { position: relative; aspect-ratio: 1.49; background: #f3f3f1; isolation: isolate }
+.edition {
+  display: flex;
+  justify-content: space-between;
+  position: absolute;
+  inset: 3.5% 3% auto;
+  font: 11px var(--mono);
+  letter-spacing: .14em;
+}
+.art { position: absolute; inset: 12% 7% 10% 6% }
+.monitor, .handset, .shots a {
+  box-shadow: 0 18px 28px -14px #15151545, 0 2px 4px #15151513;
+  background: #202020;
+  border: clamp(3px, .32vw, 5px) solid #202020;
+}
+.monitor { position: absolute; top: 0; left: 0; width: 82%; border-radius: 2% / 3% }
+.handset { position: absolute; bottom: 0; right: 0; width: 22.5%; border-radius: 14% / 6.5% }
+.monitor img { border-radius: 1% / 1.6% }
+.handset img, .android .shots img { border-radius: 12% / 5.5% }
+figcaption { min-height: 52px; gap: 10px; font: 12px var(--mono) }
+.arrows { display: flex; gap: 6px }
+.arrows button { width: 44px; min-height: 42px }
+.caption { margin: 0 0 17px; display: flex; align-items: center; gap: 15px }
+.caption span { font: normal 13px/1.5 Arial, "Microsoft YaHei", sans-serif; letter-spacing: 0 }
+.line {
+  position: relative;
+  gap: 3vw;
+  padding: 19px 0;
+  border-top: 1px solid var(--rule);
+  background: linear-gradient(var(--ink), var(--ink)) left center / 0 100% no-repeat;
+}
+.line:last-of-type { border-bottom: 1px solid var(--rule) }
+.line strong { margin-right: auto; font-size: clamp(16px, 1.5vw, 22px); font-weight: 500; overflow-wrap: anywhere; text-wrap: balance }
+.line-note, .ordinal { font: 12px var(--mono); white-space: nowrap }
+.arrow { font: 22px/1 Arial, sans-serif }
+.downloads { display: grid; grid-template-columns: 1fr 1.9fr; gap: 6vw; padding-block: clamp(70px, 9vw, 150px) }
+.downloads p { font-size: 14px; margin-top: 25px; line-height: 1.9; max-width: 46em }
+.downloads .line strong { font-size: clamp(16px, 1.35vw, 20px); font-weight: 600 }
+
+/* Reading pages and screenshot viewer. Without scripting, the images scroll. */
+.feature { margin-top: clamp(38px, 4vw, 70px); row-gap: clamp(42px, 6vw, 84px) }
+.article-head { padding-bottom: 30px }
+.article-head .lead { margin: 34px 0 12px; font-size: clamp(19px, 1.7vw, 26px); font-weight: bold; line-height: 1.55; text-wrap: balance }
+.article-head .support, .hint { font-size: 13px; color: var(--muted); margin-top: 12px }
+.download span { font: 13px/1.5 var(--mono) }
+.shots { display: flex; overflow: auto; scroll-snap-type: x mandatory; background: #f3f3f1 }
+.shots a { display: block; flex-shrink: 0; scroll-snap-align: center; cursor: zoom-in }
+.shots a:focus-visible { outline-offset: 2px }
+.android .shots { gap: 5%; padding: 32px 6% }
+.android .shots a { width: min(78%, 228px); border-radius: 14% / 6.5%; margin-inline: auto }
+.windows .shots { gap: 8%; padding: 5% }
+.windows .shots a { width: 100%; border-width: 1px; border-color: #bdbcb8 }
+.screens figcaption { margin-top: 6px; flex-wrap: wrap; color: var(--muted) }
+.switches { display: flex; gap: 4px; color: var(--ink); font: 14px/1.55 Arial, "Microsoft YaHei", sans-serif }
+.switches button { padding: 10px 12px }
+.switches [aria-pressed="true"] { background: var(--ink); color: white }
+.prose { grid-column: 2; width: min(100%, 780px); line-height: 1.95; font-size: 17px; overflow-wrap: anywhere }
+.meta { border-block: 1px solid var(--rule); padding: 14px 0; font: 13px var(--mono); flex-wrap: wrap; gap: 10px }
+.prose h2 { margin: 2em 0 .7em; font-size: 1.5em; line-height: 1.45 }
+.prose p, .prose ul, .prose ol, .prose dl { margin: 1em 0 }
+.prose ul, .prose ol { padding-left: 1.45em }
+.prose li { margin: .75em 0; padding-left: .25em }
+.prose dt { font-weight: 700; margin-top: 1.65em }
+.prose dd { margin: .4em 0 }
+code, kbd { font: .87em var(--mono); background: #f4f4f4; padding: .1em .4em }
+kbd { border: 1px solid var(--rule) }
+details { border-top: 1px solid var(--rule); font-size: .94em }
+details:last-child { border-bottom: 1px solid var(--rule) }
+details p { padding: 0 1.5em 10px }
+summary { cursor: pointer; list-style: none; padding: 14px 0; display: flex; gap: .75em; align-items: baseline; font-weight: 600 }
+summary::-webkit-details-marker { display: none }
+summary::before { content: "+"; font: 20px var(--mono) }
+details[open] summary::before { content: "−" }
+.next { margin-block: clamp(60px, 8vw, 120px) }
+.next .line strong { font-size: 16px }
+
+/* Local, deterministic sync example */
+.contents { margin-top: 25px; font: 14px/2.55 var(--mono) }
+.contents a { display: table }
+.demo { padding: clamp(24px, 3.4vw, 52px); background: #f3f3f1 }
+.cups { display: grid; grid-template-columns: 1fr 1fr; border-block: 1px solid #bcbcbc; text-align: center }
+.cups > div { padding: 25px 8px }
+.cups > div + div { border-left: 1px solid #bcbcbc }
+.cups h3 { font: 600 14px var(--mono) }
+.cups h3 span { font-size: 12px; font-weight: normal }
+.cups p { margin: 12px 0; font-size: 14px }
+.cups p span { font: 600 clamp(40px, 5vw, 76px)/1.2 var(--mono); letter-spacing: -.07em }
+.cups button { border: 1px solid; padding: 8px 14px; font-size: 14px }
+.equation { margin-top: 22px; font: 15px/1.8 var(--mono) }
+.actions { justify-content: start; gap: 24px; margin-top: 20px }
+.reset { padding: 12px 0; font-size: 14px }
+@media (hover: hover) {
+  .line:hover { background-size: 100% 100%; color: white; padding-inline: 12px }
+  .primary:hover, .download:hover { background: white; color: var(--ink) }
+  .switches button[aria-pressed="false"]:hover { background: #efefef }
+  .arrows button:hover, .cups button:hover { background: var(--ink); color: white; border-color: var(--ink) }
+  .text-link:hover { text-decoration-thickness: 2px }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .masthead nav a::after { transition: transform .25s }
+  .cue { animation: title-in .27s ease-out both }
+  .cue small { animation: bar-in .4s .16s cubic-bezier(.17,.72,.24,1) both }
+  .line { transition: background-size .28s, color .18s, padding .28s }
+  .primary, .download, .arrows button { transition: background .2s, color .2s }
+  @keyframes title-in { from { opacity: 0; transform: translateY(12px) } }
+  @keyframes bar-in { from { clip-path: inset(0 100% 0 0) } to { clip-path: inset(0) } }
+}
+@media (max-width: 1060px) {
+  .cover, .feature { grid-template-columns: minmax(280px, 1fr) minmax(0, 1.65fr); column-gap: 4vw }
+  .intro .text-link { margin-left: 12px }
+  .primary { gap: 15px }
+  .switches button { font-size: 13px; padding-inline: 10px }
+  .prose { grid-column: 1 / -1; justify-self: center }
+  .downloads { grid-template-columns: 1fr 2.2fr }
+}
+@media (max-width: 820px) {
+  .cover, .feature, .downloads { grid-template-columns: minmax(0, 1fr); row-gap: 32px }
+  .cover { padding-block: 32px 44px }
+  .intro, .article-head { padding-bottom: 0 }
+  .intro h1 { font-size: clamp(66px, 14vw, 88px) }
+  .intro h1 small { margin-top: 12px }
+  .intro h2, .article-head .lead { margin: 24px 0 8px }
+  .intro .primary, .download { margin-top: 20px }
+  .intro p, .article-head p { max-width: 38em }
+  .downloads p { margin-top: 17px }
+  .downloads { padding-block: 60px }
+  .prose { font-size: 16px }
+  .contents { display: none }
+}
+@media (max-width: 720px) {
+  .masthead { gap: 6px; height: 64px }
+  .logo { width: 29vw }
+  .masthead nav { gap: 15px }
+  .masthead b { display: none }
+  .crumb, .meta { font-size: 12px }
+  .line { padding: 17px 0; gap: 13px }
+  .line strong, .next .line strong { font-size: 15px }
+  .index .line-note, .next .line-note { display: none }
+  .line-note { font-size: 11px }
+  .ordinal { font-size: 11px }
+  .edition { font-size: 9px }
+  .monitor, .handset { border-width: 2px }
+  .screens figcaption { margin-top: 12px }
+  .switches { width: 100%; justify-content: space-between; gap: 2px }
+  .switches button { padding-inline: 5px; flex: auto }
+  .android .shots { padding-block: 22px }
+  .android .shots a { width: min(78%, 210px) }
+  .windows .shots { padding: 0; gap: 0; background: none }
+  .windows .shots a { box-shadow: none; border: none }
+  .windows .shots a:focus-visible { outline-offset: -2px }
+  .demo { padding: 22px 16px }
+  .cups h3 span { display: block; margin-top: 4px }
+  .cups button, .reset { font-size: 13px }
+  .equation { font-size: 14px; text-wrap: pretty }
+  .cups > div { padding: 17px 5px }
+  footer { justify-content: center; padding-block: 26px }
+}
+@media (max-width: 390px) {
+  .intro .text-link { font-size: 12px; margin-left: 10px }
+  .crumb { font-size: 11px; gap: 8px }
+  .primary { font-size: 13px; padding-inline: 12px }
+  .downloads .line { gap: 6px }
+  .downloads .line strong { font-size: 14px }
+  .downloads .line-note, .meta { font-size: 10px }
+  .switches button { font-size: 12px; padding-inline: 2px }
+  .edition { font-size: 8px }
+  .cups p span { font-size: 34px; letter-spacing: 0 }
+  .cups button { padding-inline: 9px }
+  .actions { gap: 14px }
+}
+@media print {
+  .masthead nav, footer, .arrows, .switches, .primary, .download, .next, .crumb, .actions, .cups button { display: none }
+  .feature, .cover { display: block }
+  .article-head { margin-bottom: 20px }
+  .prose { font-size: 11pt }
+  .prose h2, summary { break-after: avoid }
+  .line, .stage, .screens, .demo { break-inside: avoid }
+}

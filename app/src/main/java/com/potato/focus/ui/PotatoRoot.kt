@@ -39,6 +39,9 @@ import com.potato.focus.ui.settings.SettingsScreen
 import com.potato.focus.ui.stats.StatsScreen
 import com.potato.focus.ui.theme.Potato
 import kotlinx.coroutines.delay
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
 
 @Composable
 fun PotatoRoot(
@@ -55,6 +58,21 @@ fun PotatoRoot(
     var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
     var tab by rememberSaveable { mutableIntStateOf(0) }
     var refreshKey by remember { mutableIntStateOf(0) }
+    val owner = LocalLifecycleOwner.current
+    LaunchedEffect(owner) {
+        owner.lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+            while (true) {
+                app.sync.sync(auto = true)
+                delay(25_000)
+            }
+        }
+    }
+    LaunchedEffect(app) {
+        app.sync.revision.collect {
+            refreshKey++
+            com.potato.focus.habits.HabitEvents.notifyChanged()
+        }
+    }
 
     LaunchedEffect(requestedTab) {
         if (requestedTab != null) {
